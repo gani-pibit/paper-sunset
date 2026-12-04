@@ -1,0 +1,6 @@
+{
+  "name": "paper-sunset",
+  "owner": { "name": "gani-pibit" },
+  "description": "Paper Sunset, a cut-paper sunset theme for the Claude desktop app.",
+  "plugins": [{ "name": "paper-sunset", "source": "./" }]
+}
