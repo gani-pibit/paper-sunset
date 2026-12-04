@@ -28,3 +28,21 @@ test('the backdrop draws the sea on desktop', async $ => {
   expect(String(svg?.props.source)).toContain('id="sky"')
   await ui.unmount()
 })
+
+test('a set no window drew is tried again on the next prompt, then not again', async ($, on) => {
+  const sets: any[] = []
+  on('theme.set', (_, e) => {
+    sets.push(e)
+    return sets.length === 1
+      ? { value: { isDrawn: false as const, reason: 'no window yet', requestId: 'test' } }
+      : { value: { isDrawn: true as const, requestId: 'test' } }
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('prompt.submit', (_, e) => e)
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.prompt.submit({ text: 'hi' } as any)
+  await $.prompt.submit({ text: 'again' } as any)
+
+  expect(sets.length).toBe(2)
+})

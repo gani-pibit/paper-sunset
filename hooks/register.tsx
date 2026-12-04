@@ -1,4 +1,4 @@
-import type { Register, ThemeColor, ThemeMessageRule, ThemeSetArgs } from 'claude-code'
+import type { EngineInterface, Register, ThemeColor, ThemeMessageRule, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
 
@@ -238,26 +238,36 @@ const look = (): ThemeSetArgs => {
   }
 }
 
+// Whether a window has drawn the theme in this session yet.
+let drawn = false
+
+async function apply($: EngineInterface): Promise<void> {
+  let set
+  try {
+    set = await $.theme.set(look())
+  } catch (error) {
+    // Older builds refuse `style`; keep the colours and the sea.
+    $.ui.log(String(error))
+    set = await $.theme.set(BASE)
+  }
+  drawn = set.isDrawn
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const unpainted = problems.find(p => p.startsWith("Desktop won't paint"))
     if (unpainted !== undefined) {
       $.ui.toast(unpainted)
     }
+    await apply($)
+    return next(e)
+  })
 
-    let set
-    try {
-      set = await $.theme.set(look())
-    } catch (error) {
-      // Older builds refuse `style`; keep the colours and the sea.
-      $.ui.log(String(error))
-      set = await $.theme.set(BASE)
+  // A new session starts before its window attaches, so the first set can go undrawn; set again until one draws it.
+  on('prompt.submit', async ($, e, next) => {
+    if (!drawn) {
+      await apply($)
     }
-    // Not drawn yet usually just means no desktop is attached; the theme draws once one is.
-    if (!set.isDrawn) {
-      $.ui.log(set.reason)
-    }
-
     return next(e)
   })
 
