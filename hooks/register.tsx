@@ -260,10 +260,21 @@ export const register: Register = on => {
       $.ui.toast(unpainted)
     }
     await apply($)
+    // A new session starts before its window attaches, so the first set can go undrawn: retry for two minutes.
+    if (!drawn) {
+      let tries = 0
+      const retry = $.clock.every(2000, async () => {
+        tries += 1
+        await apply($)
+        if (drawn || tries >= 60) {
+          retry.cancel()
+        }
+      })
+    }
     return next(e)
   })
 
-  // A new session starts before its window attaches, so the first set can go undrawn; set again until one draws it.
+  // Past the retries, the next prompt tries again.
   on('prompt.submit', async ($, e, next) => {
     if (!drawn) {
       await apply($)
